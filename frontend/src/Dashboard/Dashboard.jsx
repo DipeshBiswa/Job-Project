@@ -6,6 +6,7 @@ import { getProfile } from "../api/profileApi";
 
 import { useEffect, useState } from "react";
 import ProfileSetupModal from "./ProfileSetupModal";
+import "./dashboard.css";
 
 export default function Dashboard() {
     const navigate = useNavigate();
@@ -70,36 +71,50 @@ export default function Dashboard() {
     }
 
     return (
-        <div>
-            <h1>User Dashboard</h1>
+        <div className="app-shell">
+            <header className="app-header">
+                <Link to="/dashboard" className="site-logo">Prefill</Link>
+                <button onClick={logout} className="btn btn-outline btn-sm">
+                    Logout
+                </button>
+            </header>
 
-            {user && <h2>Welcome, {user.firstName}!</h2>}
+            <main className="app-main">
+                <div className="dashboard-welcome">
+                    <h1 className="page-title">User Dashboard</h1>
+                    {user && <h2 className="page-subtitle">Welcome, {user.firstName}!</h2>}
+                </div>
 
-            {profileStatus === "loading" && (
-                <p>Checking your profile...</p>
-            )}
+                <section className="card">
+                    <h3 className="card-title">Your profile</h3>
 
-            {profileStatus === "exists" && (
-                <>
-                    <p>Your profile has been created.</p>
-                    <Link to="/profile">My Profile</Link>
-                </>
-            )}
+                    {profileStatus === "loading" && (
+                        <p className="status-text">Checking your profile...</p>
+                    )}
 
-            {profileStatus === "missing" && (
-                <>
-                    <p>You haven't created a profile yet.</p>
-                    <Link to="/profile/setup">Create Profile</Link>
-                </>
-            )}
+                    {profileStatus === "exists" && (
+                        <>
+                            <p className="status-text">Your profile has been created.</p>
+                            <div className="card-actions">
+                                <Link to="/profile" className="btn btn-primary">My Profile</Link>
+                            </div>
+                        </>
+                    )}
 
-            {profileStatus === "error" && (
-                <p>Unable to load your profile. Please refresh.</p>
-            )}
+                    {profileStatus === "missing" && (
+                        <>
+                            <p className="status-text">You haven't created a profile yet.</p>
+                            <div className="card-actions">
+                                <Link to="/profile/setup" className="btn btn-primary">Create Profile</Link>
+                            </div>
+                        </>
+                    )}
 
-            <button onClick={logout}>
-                Logout
-            </button>
+                    {profileStatus === "error" && (
+                        <p className="error-text">Unable to load your profile. Please refresh.</p>
+                    )}
+                </section>
+            </main>
 
             {showModal && (
                 <ProfileSetupModal

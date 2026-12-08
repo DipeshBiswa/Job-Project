@@ -2,6 +2,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { createProfile, getProfile, updateProfile } from "../api/profileApi";
+import "./dashboard.css";
 
 const blankEducation = (id) => ({
     id,
@@ -312,7 +313,7 @@ export default function ProfileSetup({ editing = false }) {
     // Reusable input for general profile fields
     function input(label, name, type = "text") {
         return (
-            <div key={name}>
+            <div key={name} className="field">
                 <label htmlFor={name}>{label}</label>
                 <input
                     id={name}
@@ -332,7 +333,7 @@ export default function ProfileSetup({ editing = false }) {
         const inputId = `${group}-${item.id}-${name}`;
 
         return (
-            <div key={name}>
+            <div key={name} className="field">
                 <label htmlFor={inputId}>{label}</label>
                 <input
                     id={inputId}
@@ -349,7 +350,7 @@ export default function ProfileSetup({ editing = false }) {
 
     function yesNoInput(label, name) {
         return (
-            <div key={name}>
+            <div key={name} className="field">
                 <label htmlFor={name}>{label}</label>
                 <select
                     id={name}
@@ -366,210 +367,263 @@ export default function ProfileSetup({ editing = false }) {
     }
 
     if (loading || !loaded) return (
-        <div>
-            <h1>Edit Your Profile</h1>
-            {loading ? <p role="status">Loading profile...</p> : <p role="alert">{error}</p>}
-            <Link to="/profile">Back to Profile</Link>
+        <div className="app-shell">
+            <header className="app-header">
+                <Link to="/dashboard" className="site-logo">Prefill</Link>
+            </header>
+            <main className="app-main">
+                <Link to="/profile" className="back-link">&larr; Back to Profile</Link>
+                <h1 className="page-title">Edit Your Profile</h1>
+                <div className="card" style={{ marginTop: 24 }}>
+                    {loading
+                        ? <p role="status" className="status-text">Loading profile...</p>
+                        : <p role="alert" className="error-text" style={{ margin: 0 }}>{error}</p>}
+                </div>
+            </main>
         </div>
     );
 
     return (
-        <div>
-            <Link to={editing ? "/profile" : "/dashboard"}>
-                {editing ? "Cancel editing" : "Back to Dashboard"}
-            </Link>
+        <div className="app-shell">
+            <header className="app-header">
+                <Link to="/dashboard" className="site-logo">Prefill</Link>
+            </header>
 
-            <h1>{editing ? "Edit Your Profile" : "Create Your Profile"}</h1>
+            <main className="app-main">
+                <Link to={editing ? "/profile" : "/dashboard"} className="back-link">
+                    &larr; {editing ? "Cancel editing" : "Back to Dashboard"}
+                </Link>
 
-            <form onSubmit={handleSubmit}>
+                <div className="page-header">
+                    <h1 className="page-title">{editing ? "Edit Your Profile" : "Create Your Profile"}</h1>
+                </div>
 
-                <h2>Contact Information</h2>
-                {input("Preferred Name", "preferredName")}
-                {input("Phone Number", "phoneNumber", "tel")}
-                {input("Application Email", "applicationEmail", "email")}
+                <form onSubmit={handleSubmit} className="profile-form">
 
-                <h2>Address</h2>
-                {input("Street Address", "street")}
-                {input("Apartment", "apartment")}
-                {input("City", "city")}
-                {input("State", "state")}
-                {input("ZIP Code", "zipCode")}
-                {input("Country", "country")}
+                    <section className="form-section">
+                        <h2 className="form-section-title">Contact Information</h2>
+                        <div className="form-grid">
+                            {input("Preferred Name", "preferredName")}
+                            {input("Phone Number", "phoneNumber", "tel")}
+                            {input("Application Email", "applicationEmail", "email")}
+                        </div>
+                    </section>
 
-                <h2>Education</h2>
+                    <section className="form-section">
+                        <h2 className="form-section-title">Address</h2>
+                        <div className="form-grid">
+                            {input("Street Address", "street")}
+                            {input("Apartment", "apartment")}
+                            {input("City", "city")}
+                            {input("State", "state")}
+                            {input("ZIP Code", "zipCode")}
+                            {input("Country", "country")}
+                        </div>
+                    </section>
 
-                {educations.map((education, index) => (
-                    <fieldset key={education.id}>
-                        <legend>Education {index + 1}</legend>
+                    <section className="form-section">
+                        <h2 className="form-section-title">Education</h2>
 
-                        {entryInput(
-                            "education", education,
-                            "University", "university",
-                            updateEducation
-                        )}
+                        {educations.map((education, index) => (
+                            <fieldset key={education.id} className="entry">
+                                <legend>Education {index + 1}</legend>
 
-                        {entryInput(
-                            "education", education,
-                            "Degree", "degree",
-                            updateEducation
-                        )}
+                                <div className="form-grid">
+                                    {entryInput(
+                                        "education", education,
+                                        "University", "university",
+                                        updateEducation
+                                    )}
 
-                        {entryInput(
-                            "education", education,
-                            "Major", "major",
-                            updateEducation
-                        )}
+                                    {entryInput(
+                                        "education", education,
+                                        "Degree", "degree",
+                                        updateEducation
+                                    )}
 
-                        {entryInput(
-                            "education", education,
-                            "GPA", "gpa",
-                            updateEducation, "number"
-                        )}
+                                    {entryInput(
+                                        "education", education,
+                                        "Major", "major",
+                                        updateEducation
+                                    )}
 
-                        {entryInput(
-                            "education", education,
-                            "Start Date", "startDate",
-                            updateEducation, "month"
-                        )}
+                                    {entryInput(
+                                        "education", education,
+                                        "GPA", "gpa",
+                                        updateEducation, "number"
+                                    )}
 
-                        {entryInput(
-                            "education", education,
-                            "Graduation Date", "graduationDate",
-                            updateEducation, "month"
-                        )}
+                                    {entryInput(
+                                        "education", education,
+                                        "Start Date", "startDate",
+                                        updateEducation, "month"
+                                    )}
+
+                                    {entryInput(
+                                        "education", education,
+                                        "Graduation Date", "graduationDate",
+                                        updateEducation, "month"
+                                    )}
+                                </div>
+
+                                <div className="entry-actions">
+                                    <button
+                                        type="button"
+                                        className="btn btn-text"
+                                        onClick={() =>
+                                            removeEducation(education.id)
+                                        }
+                                    >
+                                        Remove Education
+                                    </button>
+                                </div>
+                            </fieldset>
+                        ))}
 
                         <button
                             type="button"
-                            onClick={() =>
-                                removeEducation(education.id)
-                            }
+                            className="btn btn-outline btn-sm"
+                            onClick={addEducation}
                         >
-                            Remove Education
+                            + Add Education
                         </button>
-                    </fieldset>
-                ))}
+                    </section>
 
-                <button
-                    type="button"
-                    onClick={addEducation}
-                >
-                    + Add Education
-                </button>
+                    <section className="form-section">
+                        <h2 className="form-section-title">Work Experience</h2>
 
-                <h2>Work Experience</h2>
+                        {workExperiences.map((work, index) => (
+                            <fieldset key={work.id} className="entry">
+                                <legend>Work Experience {index + 1}</legend>
 
-                {workExperiences.map((work, index) => (
-                    <fieldset key={work.id}>
-                        <legend>Work Experience {index + 1}</legend>
+                                <div className="form-grid">
+                                    {entryInput(
+                                        "work", work,
+                                        "Company", "company",
+                                        updateWorkExperience
+                                    )}
 
-                        {entryInput(
-                            "work", work,
-                            "Company", "company",
-                            updateWorkExperience
-                        )}
+                                    {entryInput(
+                                        "work", work,
+                                        "Job Title", "jobTitle",
+                                        updateWorkExperience
+                                    )}
 
-                        {entryInput(
-                            "work", work,
-                            "Job Title", "jobTitle",
-                            updateWorkExperience
-                        )}
+                                    {entryInput(
+                                        "work", work,
+                                        "Location", "location",
+                                        updateWorkExperience
+                                    )}
 
-                        {entryInput(
-                            "work", work,
-                            "Location", "location",
-                            updateWorkExperience
-                        )}
+                                    {entryInput(
+                                        "work", work,
+                                        "Start Date", "startDate",
+                                        updateWorkExperience, "month"
+                                    )}
 
-                        {entryInput(
-                            "work", work,
-                            "Start Date", "startDate",
-                            updateWorkExperience, "month"
-                        )}
+                                    {!work.currentlyWorking && entryInput(
+                                        "work", work,
+                                        "End Date", "endDate",
+                                        updateWorkExperience, "month"
+                                    )}
 
-                        <div>
-                            <label>
-                                <input
-                                    type="checkbox"
-                                    checked={work.currentlyWorking}
-                                    onChange={e =>
-                                        updateWorkExperience(
-                                            work.id,
-                                            "currentlyWorking",
-                                            e.target.checked
-                                        )
-                                    }
-                                />
-                                I currently work here
-                            </label>
-                        </div>
+                                    <div className="field field-full checkbox-field">
+                                        <label>
+                                            <input
+                                                type="checkbox"
+                                                checked={work.currentlyWorking}
+                                                onChange={e =>
+                                                    updateWorkExperience(
+                                                        work.id,
+                                                        "currentlyWorking",
+                                                        e.target.checked
+                                                    )
+                                                }
+                                            />
+                                            I currently work here
+                                        </label>
+                                    </div>
 
-                        {!work.currentlyWorking && entryInput(
-                            "work", work,
-                            "End Date", "endDate",
-                            updateWorkExperience, "month"
-                        )}
+                                    <div className="field field-full">
+                                        <label htmlFor={`description-${work.id}`}>
+                                            Description
+                                        </label>
+                                        <textarea
+                                            id={`description-${work.id}`}
+                                            value={work.description}
+                                            onChange={e =>
+                                                updateWorkExperience(
+                                                    work.id,
+                                                    "description",
+                                                    e.target.value
+                                                )
+                                            }
+                                        />
+                                    </div>
+                                </div>
 
-                        <div>
-                            <label htmlFor={`description-${work.id}`}>
-                                Description
-                            </label>
-                            <textarea
-                                id={`description-${work.id}`}
-                                value={work.description}
-                                onChange={e =>
-                                    updateWorkExperience(
-                                        work.id,
-                                        "description",
-                                        e.target.value
-                                    )
-                                }
-                            />
-                        </div>
+                                <div className="entry-actions">
+                                    <button
+                                        type="button"
+                                        className="btn btn-text"
+                                        onClick={() =>
+                                            removeWorkExperience(work.id)
+                                        }
+                                    >
+                                        Remove Work Experience
+                                    </button>
+                                </div>
+                            </fieldset>
+                        ))}
 
                         <button
                             type="button"
-                            onClick={() =>
-                                removeWorkExperience(work.id)
-                            }
+                            className="btn btn-outline btn-sm"
+                            onClick={addWorkExperience}
                         >
-                            Remove Work Experience
+                            + Add Work Experience
                         </button>
-                    </fieldset>
-                ))}
+                    </section>
 
-                <button
-                    type="button"
-                    onClick={addWorkExperience}
-                >
-                    + Add Work Experience
-                </button>
+                    <section className="form-section">
+                        <h2 className="form-section-title">Skills</h2>
+                        {input("Skills (comma-separated)", "skills")}
+                    </section>
 
-                <h2>Skills</h2>
-                {input("Skills (comma-separated)", "skills")}
+                    <section className="form-section">
+                        <h2 className="form-section-title">Professional Links</h2>
+                        <div className="form-grid">
+                            {input("LinkedIn", "linkedin", "url")}
+                            {input("GitHub", "github", "url")}
+                            {input("Portfolio", "portfolio", "url")}
+                        </div>
+                    </section>
 
-                <h2>Professional Links</h2>
-                {input("LinkedIn", "linkedin", "url")}
-                {input("GitHub", "github", "url")}
-                {input("Portfolio", "portfolio", "url")}
+                    <section className="form-section">
+                        <h2 className="form-section-title">Work Eligibility</h2>
+                        <div className="form-grid">
+                            {yesNoInput(
+                                "Authorized to Work", "authorizedToWork"
+                            )}
+                            {yesNoInput(
+                                "Requires Sponsorship", "requiresSponsorship"
+                            )}
+                            {yesNoInput(
+                                "Willing to Relocate", "willingToRelocate"
+                            )}
+                        </div>
+                    </section>
 
-                <h2>Work Eligibility</h2>
-                {yesNoInput(
-                    "Authorized to Work", "authorizedToWork"
-                )}
-                {yesNoInput(
-                    "Requires Sponsorship", "requiresSponsorship"
-                )}
-                {yesNoInput(
-                    "Willing to Relocate", "willingToRelocate"
-                )}
+                    <div className="form-footer">
+                        <button type="submit" className="btn btn-primary" disabled={saving}>
+                            {saving ? "Saving..." : "Save Profile"}
+                        </button>
 
-                {error && <p role="alert">{error}</p>}
+                        {error && <p role="alert" className="error-text">{error}</p>}
+                    </div>
 
-                <button type="submit" disabled={saving}>
-                    {saving ? "Saving..." : "Save Profile"}
-                </button>
-
-            </form>
+                </form>
+            </main>
         </div>
     );
 }
