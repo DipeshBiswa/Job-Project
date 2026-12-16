@@ -1,8 +1,7 @@
 import { useState } from "react"
-import './authentication.css'
 
-import { loginUser } from "../api/authencationApi";
-import { Link, useNavigate } from "react-router-dom";
+
+import { getCurrentUser, loginUser } from "../api/authencation";
 
 
 /**
@@ -12,9 +11,7 @@ import { Link, useNavigate } from "react-router-dom";
  * it navigates the user to the dashboard; if not, it displays an error message.
  * @returns 
  */
-function Login(){
-
-    const navigate = useNavigate();
+function Login({onLogin}){
 
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
@@ -29,8 +26,9 @@ function Login(){
         e.preventDefault();
         setError("");
         try{
-            const token = await loginUser(user);
-            navigate("/dashboard")
+            await loginUser(user);
+            const me = await getCurrentUser();
+            onLogin(me);
         }catch(error){
             setError(error.message);
 
@@ -59,7 +57,6 @@ function Login(){
                 </form>
 
                 <p className="auth-footer">Don't have an account?{" "}
-                    <Link to={"/register"}>Sign up</Link>
                 </p>
             </div>
         </div>

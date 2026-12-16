@@ -1,17 +1,21 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { useState, useEffect } from 'react'
 import './App.css'
+import { getCurrentUser } from './api/authencation';
+import Login from './authencation/Login';
+import ExtensionDashboard from './dashboard/ExtensionDashboard';
 
 function App() {
-  return(
-    <div>
-      <h1> MyReact Side Panel</h1>
-      <p>Chrome is avibe</p>
-      <h6> if you see this you are gay</h6>
-    </div>
-  )
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() =>{
+    getCurrentUser().then(setUser).catch(() => setUser(null))
+    .finally(() => setLoading(false));
+  }, []);
+
+  if (loading) return <p>Loading...</p>;
+  if(!user) return <Login onLogin={setUser}/>;
+  return <ExtensionDashboard user={user}/>
 }
 
 export default App

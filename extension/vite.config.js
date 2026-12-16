@@ -7,5 +7,8 @@ export default defineConfig({
   base: './', // relative asset paths so the built page works inside the extension
   server:{
     port: 5150,
+    proxy: {
+      '/users': 'http://127.0.0.1:8000',
+    },
   },
 })
