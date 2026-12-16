@@ -13,7 +13,7 @@ function App() {
     .finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <p>Loading...</p>;
+  if (loading) return <p className="loading">Loading...</p>;
   if(!user) return <Login onLogin={setUser}/>;
   return <ExtensionDashboard user={user}/>
 }

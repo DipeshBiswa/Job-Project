@@ -40,23 +40,28 @@ function Login({onLogin}){
     
     return(
         <div className="auth-page">
+            <div className="brand">Prefill</div>
+
             <div className="auth-card">
                 <h1 className="auth-title">Log in</h1>
+                <p className="auth-subtitle">Sign in to use Prefill in your browser.</p>
 
                 <form onSubmit={login} className="auth-form">
                     <label htmlFor="email">Email</label>
-                    <input type="email" id="email" name="email" autoComplete="email" required onChange={(e) => setEmail(e.target.value)}/>
+                    <input type="email" id="email" name="email" placeholder="you@example.com" autoComplete="email" required onChange={(e) => setEmail(e.target.value)}/>
 
                     <label htmlFor="password">Password</label>
-                    <input type="password" id="password" autoComplete="current-password" required onChange={(e) => setPassword(e.target.value)} />
-
-                    <button type="submit" className="btn btn-primary">Log in</button>
+                    <input type="password" id="password" placeholder="Your password" autoComplete="current-password" required onChange={(e) => setPassword(e.target.value)} />
 
                     {error && <p className="auth-error">{error}</p>}
 
+                    <button type="submit" className="btn btn-primary">Log in</button>
                 </form>
 
                 <p className="auth-footer">Don't have an account?{" "}
+                <a href="http://localhost:5173/register" target="_blank" rel="noreferrer">
+                    Sign up
+                </a>
                 </p>
             </div>
         </div>
