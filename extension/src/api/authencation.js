@@ -1,5 +1,5 @@
-
-const URL = "http://127.0.0.1:8000/users";
+import { API_URL } from "../config";
+const URL = `${API_URL}/users`;
 
 export async function loginUser(user){
     const response = await fetch(`${URL}/login`, {

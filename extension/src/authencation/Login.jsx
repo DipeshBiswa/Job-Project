@@ -1,5 +1,5 @@
 import { useState } from "react"
-
+import { WEB_URL } from "../config";
 
 import { getCurrentUser, loginUser } from "../api/authencation";
 
@@ -59,7 +59,7 @@ function Login({onLogin}){
                 </form>
 
                 <p className="auth-footer">Don't have an account?{" "}
-                <a href="http://localhost:5173/register" target="_blank" rel="noreferrer">
+                <a href={`${WEB_URL}/register`} target="_blank" rel="noreferrer">
                     Sign up
                 </a>
                 </p>

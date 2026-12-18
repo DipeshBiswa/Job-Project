@@ -1,5 +1,5 @@
-
-const URL = "/users"
+import { API_URL } from "../config";
+const URL = `${API_URL}/users`
 
 export async function getCurrentUser(){
     const response = await fetch(`${URL}/me`, {

@@ -1,5 +1,5 @@
-
-const URL = "/users"
+import { API_URL } from "../config";
+const URL = `${API_URL}/users`
 
 export async function registerUser(user){
     const response = await fetch(`${URL}/register`, {

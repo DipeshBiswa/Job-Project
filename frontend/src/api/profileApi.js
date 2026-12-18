@@ -1,5 +1,5 @@
-
-const URL = "/profiles";
+import { API_URL } from "../config";
+const URL = `${API_URL}/profiles`
 
 export async function updateProfile(profile) {
     const response = await fetch(`${URL}/me`, {
