@@ -1,26 +1,26 @@
-import os
+
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
-
+from app.config import settings
 import jwt
-from dotenv import load_dotenv
+
 
 """
 Service class for creating a JWT token 
 """
 
-#loads setting from backend/.env into pythons environment
-load_dotenv(Path(__file__).resolve().parents[2] /  ".env")
+
+
 
 
 #get the secret key
-SECRET_KEY = os.environ["JWT_SECRET"]
+SECRET_KEY = settings.jwt_secret
 
 #define algorithm
-ALGORITHM = "HS256"
+ALGORITHM = settings.jwt_algorithm
 
 #access token expiration
-ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "90"))
+ACCESS_TOKEN_EXPIRE_MINUTES = settings.access_token_expire_minutes
 
 
 """

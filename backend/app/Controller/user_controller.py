@@ -5,7 +5,7 @@ from app.Service.user_service import UserService
 from app.Schema.user_schema import UserCreate, UserResponse,UserLogin, TokenResponse
 from app.Service.auth_service import AuthService
 from fastapi import Response
-
+from app.config import settings
 from app.Dependencies.auth_dependency import get_current_user
 from app.Model.user import User
 
@@ -64,9 +64,9 @@ async def login_user(
         key="access_token",
         value=token,
         httponly=True,
-        secure=False,
-        samesite="lax",
-        max_age=1800,
+        secure= settings.cookie_secure,
+        samesite=settings.cookie_samesite,
+        max_age= settings.access_token_expire_minutes * 60,
         path="/"
     )
     return {"message": "Login successful"}
@@ -76,8 +76,9 @@ async def logout(response: Response):
     response.delete_cookie(
         key="access_token",
         path="/",
+        secure = settings.cookie_secure,
         httponly=True,
-        samesite="lax"
+        samesite=settings.cookie_samesite
     )
     return {"message": "Logged out successfully"}
 

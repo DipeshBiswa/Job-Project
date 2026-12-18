@@ -1,6 +1,6 @@
-import os
-from contextlib import asynccontextmanager
 
+from contextlib import asynccontextmanager
+from app.config import settings
 from fastapi import FastAPI
 from pymongo import AsyncMongoClient
 from beanie import init_beanie
@@ -23,12 +23,12 @@ and allows frontend to call the API
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     client = AsyncMongoClient(
-        os.getenv("MONGODB_URI", "mongodb://localhost:27017")
+        settings.mongodb_uri
     )
 
     #initalizes Beanie, lets python work with MongoDB through models 
     await init_beanie(
-        database=client["job_project"],
+        database= client[settings.database_name],
         document_models=[User, Profile]
     )
     yield
@@ -49,10 +49,7 @@ async def home():
 #CORS, tells the browser that these two frontend addresses can access the API
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173"
-    ],
+    allow_origins=settings.cors_origin,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

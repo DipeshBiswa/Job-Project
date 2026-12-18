@@ -13,6 +13,20 @@
   "side_panel": {
     "default_path": "index.html"
   },
-  "host_permissions": ["http://127.0.0.1:8000/*"]
+  "host_permissions": ["http://127.0.0.1:8000/*"],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://boards.greenhouse.io/*",
+        "https://job-boards.greenhouse.io/*",
+        "https://jobs.lever.co/*",
+        "https://jobs.ashbyhq.com/*",
+        "https://*.myworkdayjobs.com/*"
+      ],
+      "js": ["content.js"],
+      "all_frames": true
+    }
+  ]
+
 
 }
