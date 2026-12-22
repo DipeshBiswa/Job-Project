@@ -1,11 +1,15 @@
 
 from app.Model.user import User
-from fastapi import HTTPException
 from pymongo.errors import DuplicateKeyError
 from pwdlib import PasswordHash
 from app.Schema.user_schema import UserCreate, UserResponse, UserLogin
 
 from app.Service.jwt_service import create_access_token
+from app.Service.exceptions import (
+    EmailAlreadyRegisteredError,
+    EmailNotFoundError,
+    IncorrectPasswordError,
+)
 
 
 """
@@ -47,13 +51,13 @@ class AuthService:
             existingUser = await User.find_one(User.email == email)
 
             if not existingUser:
-                  raise HTTPException(401, "Email Not Found")
+                  raise EmailNotFoundError()
             
             existPassword = password_hasher.verify(data.password, existingUser.password_hash)
 
 
             if not existPassword:
-                  raise HTTPException(401, "Password incorrect")
+                  raise IncorrectPasswordError()
 
             token = create_access_token(str(existingUser.id))
 
@@ -74,7 +78,7 @@ class AuthService:
             existing = await User.find_one(User.email == email)
     
             if existing:
-                raise HTTPException(409, "Email already registered")
+                raise EmailAlreadyRegisteredError()
 
             user = User(
                 firstName=data.firstName,
@@ -85,7 +89,7 @@ class AuthService:
             try:
                 await user.insert()
             except DuplicateKeyError:
-                raise HTTPException(409, "Email already registered")
+                raise EmailAlreadyRegisteredError()
     
             return self.to_response(user)
     

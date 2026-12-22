@@ -1,5 +1,3 @@
-
-from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from app.config import settings
 import jwt

@@ -8,6 +8,11 @@ from fastapi import Response
 from app.config import settings
 from app.Dependencies.auth_dependency import get_current_user
 from app.Model.user import User
+from app.Service.exceptions import (
+    EmailAlreadyRegisteredError,
+    EmailNotFoundError,
+    IncorrectPasswordError,
+)
 
 
 
@@ -44,7 +49,10 @@ async def register_user(
     user: UserCreate,
     service: Annotated[AuthService, Depends(get_auth_service)]
 ):
-    return await service.register(user)
+    try:
+        return await service.register(user)
+    except EmailAlreadyRegisteredError as error:
+        raise HTTPException(409, "Email already registered") from error
 
 """
 controller function to login the user
@@ -58,7 +66,12 @@ async def login_user(
     response: Response,
     service: Annotated[AuthService, Depends(get_auth_service)]
 ):
-    result = await service.login(user)
+    try:
+        result = await service.login(user)
+    except EmailNotFoundError as error:
+        raise HTTPException(401, "Email Not Found") from error
+    except IncorrectPasswordError as error:
+        raise HTTPException(401, "Password incorrect") from error
     token = result["access_token"]
     response.set_cookie(
         key="access_token",

@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock
 
 import jwt
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from unittest.mock import patch
 
@@ -13,6 +13,11 @@ with patch.dict(os.environ, {"JWT_SECRET": "unit-test-secret-key-at-least-32-byt
     from app.Controller.user_controller import get_auth_service, get_user_service, router
 
 from app.Model.user import User
+from app.Service.exceptions import (
+    EmailAlreadyRegisteredError,
+    EmailNotFoundError,
+    IncorrectPasswordError,
+)
 from app.Service.jwt_service import create_access_token, SECRET_KEY, ALGORITHM
 from tests.helpers import LOGIN_DATA, REGISTER_DATA, USER_RESPONSE, USER_ID, make_user
 
@@ -37,7 +42,7 @@ class UserControllerTests(unittest.TestCase):
         self.assertEqual(self.auth.register.call_args.args[0].model_dump(), REGISTER_DATA)
 
     def test_register_returns_409_for_duplicate_email(self):
-        self.auth.register.side_effect = HTTPException(409, "Email already registered")
+        self.auth.register.side_effect = EmailAlreadyRegisteredError()
         response = self.client.post("/users/register", json=REGISTER_DATA)
         self.assertEqual(response.status_code, 409)
         self.assertEqual(response.json(), {"detail": "Email already registered"})
@@ -66,9 +71,13 @@ class UserControllerTests(unittest.TestCase):
         self.assertEqual(self.auth.login.call_args.args[0].model_dump(), LOGIN_DATA)
 
     def test_login_returns_401_for_invalid_credentials(self):
-        for detail in ("Email Not Found", "Password incorrect"):
+        cases = (
+            (EmailNotFoundError(), "Email Not Found"),
+            (IncorrectPasswordError(), "Password incorrect"),
+        )
+        for error, detail in cases:
             with self.subTest(detail=detail):
-                self.auth.login.side_effect = HTTPException(401, detail)
+                self.auth.login.side_effect = error
                 response = self.client.post("/users/login", json=LOGIN_DATA)
                 self.assertEqual(response.status_code, 401)
                 self.assertEqual(response.json(), {"detail": detail})

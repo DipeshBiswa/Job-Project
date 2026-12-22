@@ -1,9 +1,9 @@
-from fastapi import HTTPException
 from beanie import PydanticObjectId
 from pymongo.errors import DuplicateKeyError
 
 from app.Model.profile import Profile
 from app.Schema.profile_schema import ProfileCreate, ProfileResponse
+from app.Service.exceptions import ProfileAlreadyExistsError, ProfileNotFoundError
 
 
 class ProfileService:
@@ -19,10 +19,7 @@ class ProfileService:
         existingProfile = await Profile.find_one( Profile.userId == userId)
 
         if existingProfile:
-            raise HTTPException(
-                status_code=409,
-                detail="Profile already exists"
-            )
+            raise ProfileAlreadyExistsError()
         profile = Profile(
             userId = userId,
             **data.model_dump()
@@ -31,10 +28,7 @@ class ProfileService:
             await profile.insert()
 
         except DuplicateKeyError:
-            raise HTTPException(
-                status_code=409,
-                detail="Profile already exists"
-            )
+            raise ProfileAlreadyExistsError()
         return self.to_response(profile)
 
     async def update_profile(
@@ -43,7 +37,7 @@ class ProfileService:
         profile = await Profile.find_one(Profile.userId == userId)
 
         if profile is None:
-            raise HTTPException(status_code=404, detail="Profile not found")
+            raise ProfileNotFoundError()
 
         # Replace profile fields only; ownership and document identity stay intact.
         for field in ProfileCreate.model_fields:
@@ -59,9 +53,6 @@ class ProfileService:
         )
 
         if profile is None:
-            raise HTTPException(
-                status_code=404,
-                detail="Profile not found"
-            )
+            raise ProfileNotFoundError()
 
         return self.to_response(profile)
