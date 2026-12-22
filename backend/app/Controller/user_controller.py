@@ -1,10 +1,8 @@
 from typing import Annotated
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 
-from app.Service.user_service import UserService
-from app.Schema.user_schema import UserCreate, UserResponse,UserLogin, TokenResponse
+from app.Schema.user_schema import UserCreate, UserResponse, UserLogin
 from app.Service.auth_service import AuthService
-from fastapi import Response
 from app.config import settings
 from app.Dependencies.auth_dependency import get_current_user
 from app.Model.user import User
@@ -23,13 +21,6 @@ router = APIRouter(
     prefix="/users",
     tags=["Users"]
 )
-
-"""
-function for return the userService class 
-@return: instance of UserService
-"""
-def get_user_service():
-    return UserService()
 
 """
 function for returning the authService class
@@ -68,10 +59,9 @@ async def login_user(
 ):
     try:
         result = await service.login(user)
-    except EmailNotFoundError as error:
-        raise HTTPException(401, "Email Not Found") from error
-    except IncorrectPasswordError as error:
-        raise HTTPException(401, "Password incorrect") from error
+    except (EmailNotFoundError, IncorrectPasswordError) as error:
+        # Same message for both, so the response never reveals which emails have accounts.
+        raise HTTPException(401, "Invalid email or password") from error
     token = result["access_token"]
     response.set_cookie(
         key="access_token",
@@ -97,12 +87,7 @@ async def logout(response: Response):
 
 @router.get("/me", response_model=UserResponse)
 async def get_me(
-    current_user: Annotated[User, Depends(get_current_user)]
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[AuthService, Depends(get_auth_service)]
 ):
-    return UserResponse(
-        id=str(current_user.id),
-        firstName=current_user.firstName,
-        lastName=current_user.lastName,
-        email=current_user.email
-
-    )
+    return service.to_response(current_user)

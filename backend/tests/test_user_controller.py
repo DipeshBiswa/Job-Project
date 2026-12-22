@@ -10,7 +10,8 @@ from fastapi.testclient import TestClient
 from unittest.mock import patch
 
 with patch.dict(os.environ, {"JWT_SECRET": "unit-test-secret-key-at-least-32-bytes"}):
-    from app.Controller.user_controller import get_auth_service, get_user_service, router
+    from app.Controller.user_controller import get_auth_service, router
+    from app.Service.auth_service import AuthService
 
 from app.Model.user import User
 from app.Service.exceptions import (
@@ -28,9 +29,9 @@ class UserControllerTests(unittest.TestCase):
         app = FastAPI()
         app.include_router(router)
         self.auth = AsyncMock()
-        self.users = AsyncMock()
+        # /me uses the real conversion; only login and register are faked.
+        self.auth.to_response = AuthService().to_response
         app.dependency_overrides[get_auth_service] = lambda: self.auth
-        app.dependency_overrides[get_user_service] = lambda: self.users
         self.client = self.enterContext(TestClient(app))
 
     def test_register_returns_201_and_public_user(self):
@@ -71,16 +72,13 @@ class UserControllerTests(unittest.TestCase):
         self.assertEqual(self.auth.login.call_args.args[0].model_dump(), LOGIN_DATA)
 
     def test_login_returns_401_for_invalid_credentials(self):
-        cases = (
-            (EmailNotFoundError(), "Email Not Found"),
-            (IncorrectPasswordError(), "Password incorrect"),
-        )
-        for error, detail in cases:
-            with self.subTest(detail=detail):
+        # Both failures must look identical, so attackers can't tell which emails exist.
+        for error in (EmailNotFoundError(), IncorrectPasswordError()):
+            with self.subTest(error=type(error).__name__):
                 self.auth.login.side_effect = error
                 response = self.client.post("/users/login", json=LOGIN_DATA)
                 self.assertEqual(response.status_code, 401)
-                self.assertEqual(response.json(), {"detail": detail})
+                self.assertEqual(response.json(), {"detail": "Invalid email or password"})
 
     def test_login_rejects_invalid_input_before_calling_service(self):
         for data in ({**LOGIN_DATA, "email": "invalid"}, {"email": LOGIN_DATA["email"]}):
