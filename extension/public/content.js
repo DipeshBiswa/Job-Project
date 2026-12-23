@@ -44,4 +44,31 @@ function isApplicationForm(){
     return fields.length >= 3 && (hasResumeUpload || hasEmail);
 }
 
+//Remembers the last result, so we only log when it changes. 
+let wasApplicationForm = false;
+let checkTimer = null;
 
+//chekc the page, and report only when the answer changes. 
+function checkPage(){
+    const isForm = isApplicationForm();
+    if( isForm !== wasApplicationForm){
+        wasApplicationForm = isForm;
+
+        console.log(
+            "Prefill: application form =", isForm, "| fields =", getFillableFields().length, "|", location.href
+        );
+    }
+}
+
+//Debounce: wait until the page stops changing for 500ms, then chekc once. 
+function scheduleCheck(){
+    clearTimeout(checkTimer);
+    checkTimer = setTimeout(checkPage, 500);
+}
+
+//Re-check whenever elements are added to or removed from the page
+const observer = new MutationObserver(scheduleCheck);
+observer.observe(document.body, {childList: true, subtree: true});
+
+//First check when the script loads 
+checkPage();
