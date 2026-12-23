@@ -44,6 +44,135 @@ function isApplicationForm(){
     return fields.length >= 3 && (hasResumeUpload || hasEmail);
 }
 
+//collapse whitespace and drop required markers like "*" or "*"
+function cleanText(text){
+    return (text || "").replace(/[*✱]/g, "").replace(/\s+/g, " ").trim();
+}
+
+//Text of a <label>, without the text of any field inside it
+// wrapping label around a <select> would otherwise include every option. 
+function labelText(label){
+    const copy = label.cloneNode(true);
+    copy.querySelectorAll("input, select, textarea").forEach((el) => el.remove());
+    return copy.textContent;
+}
+
+
+function getLabel(element){
+
+    //1. A real <label>, linked by for="id" or wrapping the field. 
+    if (element.labels && element.labels.length > 0){
+        return cleanText(labelText(element.labels[0]));
+    }
+
+    //2. aria-label, set directly on the field. 
+    const ariaLabel = element.getAttribute("aria-label");
+    if(ariaLabel){
+        return cleanText(ariaLabel);
+    }
+
+    // 3. aria-labelledby: ids of other elements that hold the label
+    const labelledBy = element.getAttribute("aria-labelledby");
+    if(labelledBy){
+        const text = labelledBy.split(" ").map((id) => document.getElementById(id)?.textContent).join(" ");
+
+        if(cleanText(text)){
+            return cleanText(text);
+        }
+    }
+    //4. placeholder text inside the box
+    if(element.placeholder){
+        return cleanText(element.placeholder);
+    }
+
+
+    //5 last resort: the field's name attribute. 
+    return element.name || ""; 
+}
+
+//The question for a group of radio butons or checkboxes
+function getGroupLabel(element){
+    const legend = element.closest("fieldset")?.querySelector("legend");
+    
+    if(legend){
+        return cleanText(legend.textContent);
+    }
+    const group = element.closest('[role="radiogroup"] , [role="group"]');
+
+    if(group){
+        const label = getLabel(group);
+        if(label){
+            return label;
+        }
+    }
+    return element.name;
+}
+// IS the field required? checks the attributes, then a "*" in its label
+function isRequired(element){
+    if(element.required || element.getAttribute("aria-required") === "true"){
+        return true;
+    }
+    const label = element.labels?.[0];
+    return label ? /[*✱]/.test(label.textContent) : false;
+}
+
+// The field's current value, so we know if its already filled
+function getValue(element){
+    if(element.type === "file"){
+        return element.files.length > 0 ? element.files[0].name : "";
+    }
+    return element.value;
+}
+
+function scanFields(){
+    const fields = [];
+    const seenGroups = new Set();
+
+    for(const element of getFillableFields()){
+        const type = element.tagName === "INPUT" ? element.type : element.tagName.toLowerCase();
+
+        if((type === "radio" || type === "checkbox") && element.name){
+            const group = Array.from(document.getElementsByName(element.name));
+
+            if(group.length > 1){
+                if(seenGroups.has(element.name)){
+                    continue;
+                }
+                seenGroups.add(element.name);
+                fields.push({
+                    label: getGroupLabel(element),
+                    type,
+                    name: element.name,
+                    required: group.some(isRequired),
+                    options: group.map(getLabel),
+                    value: group.filter((option) => option.checked).map(
+                        getLabel).join(", "),
+                    
+                    elements: group,
+                });
+                continue;
+            } 
+        }
+        fields.push({
+            label: getLabel(element),
+            type,
+            name: element.name,
+            required: isRequired(element),
+            options: type === "select" ? Array.from(element.options).map((o) => cleanText(o.text)) : [],
+
+            value: getValue(element),
+            elements: [element],
+        });
+    }
+    return fields;
+}
+
+
+
+
+
+
+
 //Remembers the last result, so we only log when it changes. 
 let wasApplicationForm = false;
 let checkTimer = null;
@@ -57,6 +186,16 @@ function checkPage(){
         console.log(
             "Prefill: application form =", isForm, "| fields =", getFillableFields().length, "|", location.href
         );
+
+        if(isForm){
+            const fields = scanFields();
+            console.table(
+                fields.map(({elements, options, ...field}) => ({
+                    ...field,
+                    options: options.join(" | "),
+                }))
+            );
+        }
     }
 }
 
