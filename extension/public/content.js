@@ -1,6 +1,9 @@
 //Input types the user can't type into, so they're never filled.
 const SKIP_TYPES = ["hidden", "submit", "button", "reset", "image"];
 
+const SITE_LABELS = [
+    {container: ".application-question", label: ".application-label"}
+]
 
 //Is this one element something we could fill in?
 function isFillable(element){
@@ -57,6 +60,16 @@ function labelText(label){
     return copy.textContent;
 }
 
+// The question text from a known site structure, or "" if none matches.
+function getSiteLabel(element) {
+  for (const rule of SITE_LABELS) {
+    const text = element.closest(rule.container)?.querySelector(rule.label)?.textContent;
+    if (cleanText(text)) {
+      return cleanText(text);
+    }
+  }
+  return "";
+}
 
 function getLabel(element){
 
@@ -92,6 +105,11 @@ function getLabel(element){
 
 //The question for a group of radio butons or checkboxes
 function getGroupLabel(element){
+    const siteLabel = getSiteLabel(element);
+    if(siteLabel){
+        return siteLabel;
+    }
+
     const legend = element.closest("fieldset")?.querySelector("legend");
     
     if(legend){
@@ -154,7 +172,7 @@ function scanFields(){
             } 
         }
         fields.push({
-            label: getLabel(element),
+            label: getSiteLabel(element) || getLabel(element),
             type,
             name: element.name,
             required: isRequired(element),
