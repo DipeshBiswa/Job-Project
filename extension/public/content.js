@@ -23,6 +23,9 @@ function isFillable(element){
     if(element.closest("header, nav, footer, [role='banner'], [role='navigation']")){
         return false;
     }
+    if(element.closest('[role="listbox"], [role="menu"], [role="option"]')){
+        return false;
+    }
 
     //File inputs are often hidden behind a styled "Upload" button,
     //so they're allowed even when invisible.
@@ -186,6 +189,17 @@ function getType(element){
     return element.tagName === "INPUT" ? element.type : element.tagName.toLowerCase();
 }
 
+function getSection(element){
+    const group = element.closest('[role="group"][aria-labelledby]');
+    if(!group){
+        return "";
+    }
+    const text = group.getAttribute("aria-labelledby").split(" ").map((id) => document.getElementById(id)?.textContent).join(" ");
+    return cleanText(text);
+}
+
+//The section a field belongs to
+//from the nearest group that names itself with aria-labelledby
 function scanFields(){
     const fields = [];
     const seenGroups = new Set();
@@ -203,6 +217,7 @@ function scanFields(){
                 seenGroups.add(element.name);
                 fields.push({
                     label: getGroupLabel(element),
+                    section: getSection(element),
                     type,
                     name: element.name,
                     required: group.some(isRequired),
@@ -217,6 +232,7 @@ function scanFields(){
         }
         fields.push({
             label: getSiteLabel(element) || getLabel(element),
+            section: getSection(element),
             type,
             name: element.name,
             id: element.id,
