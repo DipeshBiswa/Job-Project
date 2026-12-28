@@ -6,7 +6,9 @@ const SITE_LABELS = [
     {container: ".application-question", label: ".application-label"},
 
     //Greenhouse
-    {container: ".file-upload", label: ".upload-label"}
+    {container: ".file-upload", label: ".upload-label"},
+
+    {container: '[data-automation-id^="formField-"]' , label: "label"}
 ]
 
 //Is this one element something we could fill in?
@@ -18,12 +20,16 @@ function isFillable(element){
     if(element.disabled){
         return false;
     }
+    if(element.closest("header, nav, footer, [role='banner'], [role='navigation']")){
+        return false;
+    }
 
     //File inputs are often hidden behind a styled "Upload" button,
     //so they're allowed even when invisible.
     if(element.type !== "file"){
-        //Invisible, including opacity: 0 (custom dropdowns add hidden helper inputs).
-        if(!element.checkVisibility({opacityProperty: true, visibilityProperty: true})){
+        const isToggle = element.type === "radio" || element.type === "checkbox";
+
+        if(!element.checkVisibility({opacityProperty: !isToggle, visibilityProperty: true})){
             return false;
         }
         //Hidden from screen readers means it's for the site's own use, not a question.
@@ -36,7 +42,7 @@ function isFillable(element){
 
 // DOes this page look like a job application form?
 function getFillableFields(){
-    const elements = document.querySelectorAll("input, textarea, select");
+    const elements = document.querySelectorAll('input, textarea, select, button[aria-haspopup="listbox"]');
     return Array.from(elements).filter(isFillable);
 }
 
@@ -55,8 +61,13 @@ function isApplicationForm(){
         const hints = `${field.type} ${field.name} ${field.id} ${field.autocomplete}`;
         return /email/i.test(hints)
     })
+    const hasName = fields.some((field) =>{
+        const hints = `${field.name} ${field.id} ${field.autocomplete}`;
 
-    return fields.length >= 3 && (hasResumeUpload || hasEmail);
+        return /first.?name|last.?name|full.?name|given-name|family-name/i.test(hints);
+    });
+
+    return fields.length >= 3 && (hasResumeUpload || hasEmail || hasName);
 }
 
 //collapse whitespace and drop required markers like "*" or "*"
@@ -151,6 +162,9 @@ function isRequired(element){
 
 // The field's current value, so we know if its already filled
 function getValue(element){
+    if(element.tagName === "BUTTON"){
+        return cleanText(element.textContent);
+    }
 
     if(element.type === "checkbox" || element.type === "radio"){
         return element.checked ? "checked" : "";
@@ -163,6 +177,9 @@ function getValue(element){
 }
 
 function getType(element){
+    if(element.tagName === "BUTTON"){
+        return "dropdown";
+    }
     if(element.getAttribute("role") === "combobox"){
         return "combobox";
     }
@@ -222,6 +239,8 @@ function scanFields(){
 //Remembers the last result, so we only log when it changes. 
 let wasApplicationForm = false;
 let checkTimer = null;
+
+let currentFields = []
 
 //chekc the page, and report only when the answer changes. 
 function checkPage(){
