@@ -2,9 +2,14 @@
 const SKIP_TYPES = ["hidden", "submit", "button", "reset", "image"];
 
 const SITE_LABELS = [
-    {container: ".application-question", label: ".application-label"}
+    //Lever
+    {container: ".application-question", label: ".application-label"},
+
+    //Greenhouse
+    {container: ".file-upload", label: ".upload-label"}
 ]
 
+//Is this one element something we could fill in?
 //Is this one element something we could fill in?
 function isFillable(element){
     if(element.tagName === "INPUT" && SKIP_TYPES.includes(element.type)){
@@ -14,10 +19,17 @@ function isFillable(element){
         return false;
     }
 
-    //File inputs are often hidden behid a styled "Upload" button
-    //so they're allowed even when invisible
-    if(element.type !== "file" && !element.checkVisibility()){
-        return false;
+    //File inputs are often hidden behind a styled "Upload" button,
+    //so they're allowed even when invisible.
+    if(element.type !== "file"){
+        //Invisible, including opacity: 0 (custom dropdowns add hidden helper inputs).
+        if(!element.checkVisibility({opacityProperty: true, visibilityProperty: true})){
+            return false;
+        }
+        //Hidden from screen readers means it's for the site's own use, not a question.
+        if(element.closest('[aria-hidden="true"]')){
+            return false;
+        }
     }
     return true;
 }
@@ -130,16 +142,31 @@ function isRequired(element){
     if(element.required || element.getAttribute("aria-required") === "true"){
         return true;
     }
+    if(element.closest('[aria-required="true"]')){
+        return true;
+    }
     const label = element.labels?.[0];
     return label ? /[*✱]/.test(label.textContent) : false;
 }
 
 // The field's current value, so we know if its already filled
 function getValue(element){
+
+    if(element.type === "checkbox" || element.type === "radio"){
+        return element.checked ? "checked" : "";
+    }
+
     if(element.type === "file"){
         return element.files.length > 0 ? element.files[0].name : "";
     }
     return element.value;
+}
+
+function getType(element){
+    if(element.getAttribute("role") === "combobox"){
+        return "combobox";
+    }
+    return element.tagName === "INPUT" ? element.type : element.tagName.toLowerCase();
 }
 
 function scanFields(){
@@ -147,7 +174,7 @@ function scanFields(){
     const seenGroups = new Set();
 
     for(const element of getFillableFields()){
-        const type = element.tagName === "INPUT" ? element.type : element.tagName.toLowerCase();
+        const type = getType(element);
 
         if((type === "radio" || type === "checkbox") && element.name){
             const group = Array.from(document.getElementsByName(element.name));
@@ -175,6 +202,7 @@ function scanFields(){
             label: getSiteLabel(element) || getLabel(element),
             type,
             name: element.name,
+            id: element.id,
             required: isRequired(element),
             options: type === "select" ? Array.from(element.options).map((o) => cleanText(o.text)) : [],
 
