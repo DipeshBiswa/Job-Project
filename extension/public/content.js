@@ -242,25 +242,38 @@ let checkTimer = null;
 
 let currentFields = []
 
+function getSignature(fields){
+    return fields.map((field) => `${field.type}:${field.id || field.name}:${field.label}`).join("|");
+}
+
+let lastSignature = "";
+
+
+
 //chekc the page, and report only when the answer changes. 
 function checkPage(){
     const isForm = isApplicationForm();
-    if( isForm !== wasApplicationForm){
-        wasApplicationForm = isForm;
+    const fields = isForm ? scanFields() : [];
+    const signature = getSignature(fields);
 
-        console.log(
-            "Prefill: application form =", isForm, "| fields =", getFillableFields().length, "|", location.href
+    // Same answer and the same fields as last time: nothing to do.
+    if(isForm === wasApplicationForm && signature === lastSignature){
+        return;
+    }
+    wasApplicationForm = isForm;
+    lastSignature = signature;
+    currentFields = fields;
+
+    console.log(
+        "Prefill: application form =", isForm, "| fields =", fields.length, "|", location.href
+    );
+    if(isForm){
+        console.table(
+            fields.map(({elements, options, ...field}) => ({
+                ...field,
+                options: options.join(" | "),
+            }))
         );
-
-        if(isForm){
-            const fields = scanFields();
-            console.table(
-                fields.map(({elements, options, ...field}) => ({
-                    ...field,
-                    options: options.join(" | "),
-                }))
-            );
-        }
     }
 }
 
