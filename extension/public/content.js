@@ -186,20 +186,52 @@ function getType(element){
     if(element.getAttribute("role") === "combobox"){
         return "combobox";
     }
+    if(element.getAttribute("role") === "spinbutton"){
+        return "spinbutton";
+    }
     return element.tagName === "INPUT" ? element.type : element.tagName.toLowerCase();
 }
 
+function getQuestionContainer(element){
+    for(const rule of SITE_LABELS){
+        const container = element.closest(rule.container);
+        if(container){
+            return container;
+        }
+    }
+    return null;
+}
+
+
+
 function getSection(element){
-    const group = element.closest('[role="group"][aria-labelledby]');
+    const question = getQuestionContainer(element);
+    let group = element.closest('[role="group"][aria-labelledby]');
+    
+    while(group && question && group !== question && question.contains(group)){
+        group = group.parentElement?.closest('[role="group"][aria-labelledby]');
+    }
+
+
     if(!group){
         return "";
     }
     const text = group.getAttribute("aria-labelledby").split(" ").map((id) => document.getElementById(id)?.textContent).join(" ");
     return cleanText(text);
 }
+//The question for one field. A number box that holds one part of a bigger 
+//answer (a date's month or year) gets that part added: "From (month)"
+function getFieldLabel(element){
+    const label = getSiteLabel(element) || getLabel(element);
+    const part = element.getAttribute("aria-label");
 
-//The section a field belongs to
-//from the nearest group that names itself with aria-labelledby
+    if(element.getAttribute("role") === "spinbutton" && part && !label.includes(part)){
+        return `${label} (${cleanText(part)})`;
+    }
+    return label; 
+}
+
+// Describe every fillable field on the page.
 function scanFields(){
     const fields = [];
     const seenGroups = new Set();
@@ -207,38 +239,43 @@ function scanFields(){
     for(const element of getFillableFields()){
         const type = getType(element);
 
+        // Radios (and checkboxes) sharing a name are ONE question with several options.
         if((type === "radio" || type === "checkbox") && element.name){
-            const group = Array.from(document.getElementsByName(element.name));
+            const section = getSection(element);
+
+            // Same name AND same section. Repeated sections (Work Experience 1 and 2)
+            // reuse names, but their fields are separate questions.
+            const group = Array.from(document.getElementsByName(element.name))
+                .filter((option) => getSection(option) === section);
+            const groupKey = `${element.name}|${section}`;
 
             if(group.length > 1){
-                if(seenGroups.has(element.name)){
+                if(seenGroups.has(groupKey)){
                     continue;
                 }
-                seenGroups.add(element.name);
+                seenGroups.add(groupKey);
                 fields.push({
                     label: getGroupLabel(element),
-                    section: getSection(element),
+                    section,
                     type,
                     name: element.name,
                     required: group.some(isRequired),
                     options: group.map(getLabel),
-                    value: group.filter((option) => option.checked).map(
-                        getLabel).join(", "),
-                    
+                    value: group.filter((option) => option.checked).map(getLabel).join(", "),
                     elements: group,
                 });
                 continue;
-            } 
+            }
         }
+
         fields.push({
-            label: getSiteLabel(element) || getLabel(element),
+            label: getFieldLabel(element),
             section: getSection(element),
             type,
             name: element.name,
             id: element.id,
             required: isRequired(element),
             options: type === "select" ? Array.from(element.options).map((o) => cleanText(o.text)) : [],
-
             value: getValue(element),
             elements: [element],
         });
