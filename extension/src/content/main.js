@@ -1,5 +1,6 @@
 import { isApplicationForm } from "./detect.js";
 import { scanFields, getSignature } from "./scan.js";
+import { sendScan, listenForScanRequests } from "./messaging.js";
 
 // Remembers the last result, so we only log when something changed.
 let wasApplicationForm = false;
@@ -7,14 +8,17 @@ let lastSignature = "";
 let currentFields = [];
 let checkTimer = null;
 
-// Check the page, and report only when the answer or the fields change.
-function checkPage() {
+function scanPage(){
     const isForm = isApplicationForm();
-    const fields = isForm ? scanFields() : [];
+    return {isForm, fields: isForm ? scanFields() : []};
+
+}
+
+function checkPage(){
+    const {isForm, fields} = scanPage();
     const signature = getSignature(fields);
 
-    // Same answer and the same fields as last time: nothing to do.
-    if (isForm === wasApplicationForm && signature === lastSignature) {
+    if(isForm === wasApplicationForm && signature === lastSignature){
         return;
     }
     wasApplicationForm = isForm;
@@ -22,10 +26,14 @@ function checkPage() {
     currentFields = fields;
 
     console.log("Prefill: application form =", isForm, "| fields =", fields.length, "|", location.href);
-    if (isForm) {
-        console.table(fields.map(({ elements, options, ...field }) => ({ ...field, options: options.join(" | ") })));
+
+    if(isForm){
+        console.table(fields.map(({elements: _elements, options, ...field}) => ({ ...field, options: options.join(" | ") })));
     }
+    sendScan(isForm, fields);
 }
+
+
 
 // Debounce: wait until the page stops changing for 500ms, then check once.
 function scheduleCheck() {
@@ -45,5 +53,7 @@ globalThis.prefill = {
 const observer = new MutationObserver(scheduleCheck);
 observer.observe(document.body, { childList: true, subtree: true });
 
+
+listenForScanRequests(scanPage);
 // First check when the script loads.
 checkPage();
